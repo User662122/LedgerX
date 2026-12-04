@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LedgerLive — Pages 10 &amp; 13 (Accurate.Mdb)</title>
+<style>
+  :root{
+    --bg:#eef1f6; --card:#ffffff; --ink:#101b33; --muted:#5b6b85; --line:#e3e8f0;
+    --green:#0d9f6e; --green-dk:#0b8a5f; --green-bg:#e6f7f1;
+    --amber:#d97706; --amber-bg:#fdf3e3;
+    --red:#dc2626; --red-dk:#b91c1c; --red-bg:#fdeaea;
+    --blue:#2563eb; --blue-bg:#e9effd;
+    --navy:#0b1530; --accent:#3b82f6;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    background:#0a0f1e; overflow:hidden;
+    font-family:"Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,"Helvetica Neue",Arial,sans-serif;
+    color:var(--ink); -webkit-font-smoothing:antialiased;
+  }
+  #deck{position:fixed;inset:0}
+  #stage{
+    position:absolute;left:50%;top:50%;width:1280px;height:720px;
+    transform:translate(-50%,-50%) scale(1);transform-origin:center center;
+    background:var(--bg);border-radius:6px;overflow:hidden;
+    box-shadow:0 30px 80px rgba(0,0,0,.55);
+  }
+  .slide{position:absolute;inset:0;display:none;flex-direction:column;padding:40px 56px 34px}
+  .slide.active{display:flex;animation:fadeIn .35s ease}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  /* ---------- header / footer ---------- */
+  .head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px}
+  .kicker{font-size:11px;font-weight:700;letter-spacing:2.2px;color:var(--accent);text-transform:uppercase;margin-bottom:6px}
+  h2{font-size:29px;font-weight:800;letter-spacing:-.4px}
+  .head-meta{display:flex;flex-direction:column;align-items:flex-end;gap:6px;padding-top:4px}
+  .sample-pill{font-size:10px;font-weight:800;letter-spacing:1.4px;color:var(--green-dk);border:1.5px solid var(--green);border-radius:999px;padding:3px 12px;background:var(--green-bg)}
+  .asof{font-size:11px;color:var(--muted)}
+  .foot{position:absolute;left:56px;right:56px;bottom:14px;display:flex;justify-content:space-between;font-size:10.5px;color:#93a0b5}
+  .content{flex:1;min-height:0}
+
+  /* ---------- primitives ---------- */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 3px rgba(16,27,51,.05)}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:.4px;white-space:nowrap}
+  .pill .dot{width:6px;height:6px;border-radius:50%}
+  .p-green{background:var(--green-bg);color:var(--green-dk)} .p-green .dot{background:var(--green)}
+  .p-amber{background:var(--amber-bg);color:var(--amber)} .p-amber .dot{background:var(--amber)}
+  .p-red{background:var(--red-bg);color:var(--red)} .p-red .dot{background:var(--red)}
+  .p-blue{background:var(--blue-bg);color:var(--blue)} .p-blue .dot{background:var(--blue)}
+  .num{font-feature-settings:"tnum";font-variant-numeric:tabular-nums}
+
+  /* ---------- slide 1 : title ---------- */
+  .s-title{background:linear-gradient(135deg,#0a1226 0%,#111e3f 55%,#1c2d5a 100%);color:#fff;padding:60px 72px 40px}
+  .s-title .content{display:flex;align-items:center;justify-content:space-between;gap:40px}
+  .t-left{max-width:620px}
+  .t-badge{display:inline-block;font-size:11px;font-weight:800;letter-spacing:2px;color:#60a5fa;background:rgba(59,130,246,.15);border:1px solid rgba(59,130,246,.3);padding:5px 14px;border-radius:999px;margin-bottom:22px}
+  .t-left h1{font-size:46px;font-weight:800;line-height:1.08;letter-spacing:-1px;margin-bottom:16px}
+  .t-left h1 span{color:#60a5fa}
+  .t-sub{font-size:16px;line-height:1.55;color:#cbd5e1;margin-bottom:28px}
+  .t-status{display:flex;gap:12px;margin-bottom:28px;flex-wrap:wrap}
+  .t-chip{display:flex;align-items:center;gap:8px;padding:8px 14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:10px;font-size:12px;font-weight:700}
+  .t-chip i{width:10px;height:10px;border-radius:50%;display:inline-block}
+  .t-note{font-size:12px;color:#94a3b8;line-height:1.6}
+  .t-right{display:flex;flex-direction:column;gap:14px;width:400px}
+  .mock{background:#fff;color:var(--ink);border-radius:14px;padding:16px 20px;box-shadow:0 20px 40px rgba(0,0,0,.35)}
+  .mock .m-name{font-weight:800;font-size:14px;margin-bottom:2px}
+  .mock .m-type{font-size:11px;color:var(--muted);margin-bottom:10px}
+  .mock .m-bal{font-size:24px;font-weight:800;margin-bottom:8px}
+  .mock .m-bal.g{color:var(--green)} .mock .m-bal.r{color:var(--red)} .mock .m-bal.a{color:var(--amber)} .mock .m-bal.b{color:var(--blue)}
+  .mock1{transform:rotate(-2deg)} .mock2{transform:rotate(1.5deg)} .mock3{transform:rotate(-1deg)}
+
+  /* ---------- slide 2 : dashboard ---------- */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:18px}
+  .kpi{padding:16px 20px;position:relative;overflow:hidden}
+  .kpi .k-bar{position:absolute;top:0;left:0;right:0;height:4px}
+  .kpi .k-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+  .kpi .k-val{font-size:28px;font-weight:800;letter-spacing:-.5px;margin-bottom:2px}
+  .kpi .k-val.r{color:var(--red)} .kpi .k-val.a{color:var(--amber)} .kpi .k-val.g{color:var(--green)}
+  .kpi .k-sub{font-size:11px;color:var(--muted)}
+  .dash-grid{display:grid;grid-template-columns:1.85fr 1fr;gap:18px;height:392px}
+  .panel{padding:18px 20px;display:flex;flex-direction:column}
+  .panel h3{font-size:13px;font-weight:800;letter-spacing:.4px;color:var(--muted);text-transform:uppercase;margin-bottom:12px}
+  .party-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;overflow-y:auto;padding-right:4px}
+  .pcard{padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:#fff;display:flex;flex-direction:column;justify-content:space-between;min-height:74px;transition:transform .15s ease}
+  .pcard:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(16,27,51,.08)}
+  .pc-green{border-color:#bbf7d0;background:#f7fdf9}
+  .pc-amber{border-color:#fed7aa;background:#fffaf3}
+  .pc-red{border-color:#fecaca;background:#fef5f5}
+  .pc-blue{border-color:#bfdbfe;background:#f5f9ff}
+  .p-name{font-size:12px;font-weight:800;line-height:1.2;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .p-type{font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .p-row{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px}
+  .p-bal{font-size:13px;font-weight:800}
+  .p-bal.g{color:var(--green)} .p-bal.a{color:var(--amber)} .p-bal.r{color:var(--red)} .p-bal.b{color:var(--blue)}
+  .p-st{font-size:9px;font-weight:800;letter-spacing:.3px}
+  
+  /* Filter bar on Page 2 */
+  .p-filter-bar{display:flex;gap:4px}
+  .pf-btn{background:#fff;border:1px solid var(--line);border-radius:6px;padding:3px 8px;font-size:10.5px;font-weight:700;color:var(--muted);cursor:pointer;transition:all .15s ease}
+  .pf-btn:hover{border-color:var(--accent);color:var(--ink)}
+  .pf-btn.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+
+  .donut-wrap{display:flex;align-items:center;gap:18px;padding:8px 0 12px}
+  .donut{position:relative;width:128px;height:128px;flex-shrink:0}
+  .donut svg{transform:rotate(-90deg)}
+  .donut .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .donut .center b{font-size:26px;font-weight:800;line-height:1}
+  .donut .center span{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
+  .legend{display:flex;flex-direction:column;gap:6px;font-size:12px}
+  .legend .li{display:flex;align-items:center;gap:8px}
+  .legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+  .legend b{margin-left:auto;font-weight:800}
+  .attn{margin-top:auto;padding-top:12px;border-top:1px dashed var(--line)}
+  .a-row{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;padding:4px 0}
+  .a-row .r{color:var(--red);font-weight:700}
+  .a-row .a{color:var(--amber);font-weight:700}
+
+  /* ---------- slide 3 & 4 : party screens ---------- */
+  .party-meta{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+  .meta-chip{font-size:11.5px;color:var(--muted);background:#fff;border:1px solid var(--line);padding:4px 10px;border-radius:6px}
+  .meta-chip b{color:var(--ink)}
+  .banner{padding:16px 22px;border-radius:12px;display:flex;align-items:center;gap:18px;margin-bottom:16px;color:#fff}
+  .banner.green{background:linear-gradient(90deg,#0d9f6e,#059669)}
+  .banner.red{background:linear-gradient(90deg,#dc2626,#b91c1c)}
+  .banner .b-icon{width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .banner .b-text .b-big{font-size:22px;font-weight:800;letter-spacing:-.3px}
+  .banner .b-text .b-small{font-size:12.5px;opacity:.9;margin-top:2px}
+  .banner .b-bal{margin-left:auto;text-align:right}
+  .banner .b-bal .b-amt{font-size:32px;font-weight:800;letter-spacing:-1px}
+  .banner .b-bal .b-label{font-size:10px;text-transform:uppercase;letter-spacing:1.2px;opacity:.8}
+  .tbl{width:100%;border-collapse:collapse;font-size:12px}
+  .tbl th{text-align:left;padding:8px 12px;font-size:10.5px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);border-bottom:1.5px solid var(--line)}
+  .tbl td{padding:9px 12px;border-bottom:1px solid #f1f4f8}
+  .tbl tr:last-child td{border-bottom:none}
+  .tbl .right{text-align:right}
+  .tbl .money{text-align:right;font-weight:700}
+  .tbl .money.g{color:var(--green)} .tbl .money.r{color:var(--red)} .tbl .money.a{color:var(--amber)} .tbl .money.b{color:var(--blue)}
+  .tbl .m{color:var(--muted)}
+  .tbl .party{font-weight:700}
+  .tbl .total td{font-weight:800;border-top:2px solid var(--ink);border-bottom:none;background:#fbfcfe}
+  .eq{display:flex;align-items:center;gap:10px;margin-top:14px;padding:12px 18px;background:#fff;border:1px solid var(--line);border-radius:10px;font-size:12px}
+  .e-box{flex:1;text-align:center}
+  .e-box .e-l{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:2px}
+  .e-box .e-v{font-size:15px;font-weight:800}
+  .e-box.e-final .e-v{color:var(--green);font-size:17px}
+  .e-op{font-size:18px;font-weight:800;color:var(--muted)}
+  .aging-panel{margin-top:14px;padding:14px 18px}
+  .aging-panel h3{font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+  .aging-bar{display:flex;height:24px;border-radius:6px;overflow:hidden;font-size:10.5px;font-weight:800;color:#fff;line-height:24px;text-align:center}
+  .aging-legend{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:10px;font-size:11px}
+  .aging-legend .ag-cell{padding:8px;background:var(--bg);border-radius:6px;display:flex;flex-direction:column;gap:2px}
+  .aging-legend .ag-cell b{font-size:13px}
+  .aging-legend .ag-cell b.r{color:var(--red)}
+
+  /* ---------- slide 5 : level filled & box meter (v2) ---------- */
+  .tab-bar{display:flex;gap:8px;margin-bottom:12px;align-items:center}
+  .tab-btn{background:#fff;border:1.5px solid var(--line);border-radius:8px;padding:6px 14px;font-size:11.5px;font-weight:700;color:var(--muted);cursor:pointer;transition:all .15s ease}
+  .tab-btn:hover{border-color:var(--accent);color:var(--ink)}
+  .tab-btn.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .box-meter{display:inline-flex;align-items:center;gap:3px;flex-wrap:nowrap}
+  .b-cell{width:18px;height:18px;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;font-size:8.5px;font-weight:800;color:#fff;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease}
+  .b-cell:hover{transform:scale(1.28);z-index:20;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+  .b-cell.bg-g{background:var(--green)}
+  .b-cell.bg-a{background:var(--amber)}
+  .b-cell.bg-r{background:var(--red)}
+  .b-cell.bg-b{background:var(--blue)}
+  .box-legend{display:flex;gap:12px;align-items:center;font-size:11px;color:var(--muted);margin-left:auto}
+  .box-legend span{display:inline-flex;align-items:center;gap:4px}
+  .box-legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
+
+  .chips{display:flex;gap:8px;margin-bottom:12px;align-items:center}
+  .chip{background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:11.5px;color:var(--muted)}
+  .chip b{color:var(--ink)}
+  .chip b.g{color:var(--green)} .chip b.a{color:var(--amber)} .chip b.r{color:var(--red)}
+  .info-strip{display:flex;gap:10px;margin-top:12px}
+  .info-strip .chip{flex:1;text-align:center}
+
+  /* ---------- slide 7 : bank & cash ---------- */
+  .acct-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+  .acct{padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+  .acct .a-name{font-size:12px;font-weight:800;display:flex;align-items:center;gap:6px}
+  .acct .a-name i{font-style:normal;font-size:14px}
+  .acct .a-bal{font-size:20px;font-weight:800;letter-spacing:-.4px}
+  .acct .a-flow{font-size:10.5px;color:var(--muted);display:flex;gap:8px}
+  .acct .a-flow .g{color:var(--green);font-weight:700}
+  .acct .a-flow .r{color:var(--red);font-weight:700}
+  .acct-label{font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;display:flex;justify-content:space-between}
+  .total-strip{display:flex;gap:12px;margin-bottom:14px}
+  .ts-box{flex:1;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center}
+  .ts-box span{font-size:11.5px;color:var(--muted)}
+  .ts-box b{font-size:16px;font-weight:800}
+  .ts-box.grand{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .ts-box.grand span{color:#94a3b8}
+
+  /* ---------- slide 8 : JV ---------- */
+  .jv-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+  .note-card{padding:14px 18px}
+  .note-card h3{font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+  .ba{display:flex;align-items:center;gap:8px;font-size:12px;margin-top:6px}
+  .ba-box{flex:1;background:var(--bg);border-radius:8px;padding:8px 10px;text-align:center}
+  .ba-box .l{font-size:10px;color:var(--muted);margin-bottom:2px}
+  .ba-box .v{font-size:13px;font-weight:800}
+  .ba-box .v.a{color:var(--amber)}
+  .ba-box.final{background:var(--green-bg);border:1.5px solid var(--green)}
+  .ba-box.final .v{color:var(--green-dk)}
+  .arr{font-size:14px;font-weight:800;color:var(--muted)}
+
+  /* ---------- slide 10 : logic ---------- */
+  .formula{background:var(--navy);color:#fff;border-radius:12px;padding:18px 24px;margin-bottom:16px}
+  .f-main{font-size:18px;font-weight:800;letter-spacing:-.3px;margin-bottom:4px}
+  .f-main em{color:#60a5fa;font-style:normal}
+  .f-sub{font-size:12px;color:#94a3b8}
+  .rules{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+  .rule{padding:14px 16px;border-top:4px solid var(--line)}
+  .rule.rg{border-top-color:var(--green)} .rule.ra{border-top-color:var(--amber)} .rule.rr{border-top-color:var(--red)} .rule.rb{border-top-color:var(--blue)}
+  .rule h4{font-size:12px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;margin-bottom:4px;display:flex;align-items:center;gap:6px}
+  .rule.rg h4{color:var(--green-dk)} .rule.ra h4{color:var(--amber)} .rule.rr h4{color:var(--red)} .rule.rb h4{color:var(--blue)}
+  .rule .cond{font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px}
+  .rule p{font-size:11.5px;color:var(--muted);line-height:1.45}
+  .buckets{display:flex;gap:10px;margin-top:12px}
+  .bucket{flex:1;padding:10px;border-radius:8px;color:#fff;font-size:11px;font-weight:800;text-align:center;display:flex;flex-direction:column;gap:2px}
+  .bucket b{font-size:12px}
+  .exception{margin-top:12px;background:#fff8eb;border:1px solid #fed7aa;border-radius:8px;padding:10px 14px;font-size:11.5px;color:#9a3412}
+
+  /* ---------- slide 11 : next steps ---------- */
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:18px}
+  .step{padding:18px 20px;position:relative}
+  .step .s-num{width:32px;height:32px;border-radius:50%;background:var(--navy);color:#fff;font-size:14px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+  .step h4{font-size:15px;font-weight:800;margin-bottom:6px}
+  .step p{font-size:12px;color:var(--muted);line-height:1.5}
+  .step .here{position:absolute;top:16px;right:16px}
+  .gl-grid{display:grid;grid-template-columns:1.8fr 1fr;gap:16px;margin-bottom:18px}
+  .fields{padding:16px 20px}
+  .fields h3{font-size:11.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+  .fchips{display:flex;flex-wrap:wrap;gap:6px}
+  .fchip{background:var(--bg);padding:4px 9px;border-radius:6px;font-size:11px;font-weight:600;color:var(--ink)}
+  .check{padding:16px 20px}
+  .check h3{font-size:11.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+  .c-row{display:flex;align-items:center;gap:8px;font-size:11.5px;margin-bottom:6px}
+  .c-row .box{width:14px;height:14px;border:1.5px solid var(--accent);border-radius:3px;display:inline-block;background:var(--blue-bg);position:relative}
+  .c-row .box::after{content:'✓';position:absolute;top:-2px;left:2px;font-size:11px;font-weight:900;color:var(--accent)}
+  .cta{background:linear-gradient(90deg,var(--navy),#1e293b);color:#fff;border-radius:12px;padding:16px 22px;display:flex;align-items:center;justify-content:space-between}
+  .cta .c-text{font-size:15px;font-weight:800}
+  .cta .c-sub{font-size:11.5px;color:#94a3b8;margin-top:2px}
+  .cta .c-btn{background:#22c55e;color:#0b1530;font-size:12px;font-weight:800;letter-spacing:.8px;padding:10px 20px;border-radius:8px;border:none;cursor:pointer}
+
+  /* ---------- deck controls ---------- */
+  #nav{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:rgba(15,23,42,.85);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.1);padding:8px 16px;border-radius:999px;z-index:100;color:#fff}
+  #nav button{background:rgba(255,255,255,.12);border:none;color:#fff;width:30px;height:30px;border-radius:50%;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+  #nav button:hover{background:rgba(255,255,255,.25)}
+  #counter{font-size:12px;font-weight:700;letter-spacing:1px;min-width:54px;text-align:center}
+  #progress{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,#3b82f6,#22c55e);transition:width .25s ease;z-index:200}
+  #dots{display:flex;gap:6px}
+  #dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.25);cursor:pointer}
+  #dots i.on{background:#4ade80}
+  @media print{
+    body{overflow:visible;background:#fff}
+    #nav,#progress{display:none}
+    #deck{position:static}
+    #stage{position:static;transform:none;width:1280px;height:auto;box-shadow:none;border-radius:0}
+    .slide{position:relative;display:flex!important;height:720px;page-break-after:always}
+  }
+
+/* user-defined ledger aliases & groups */
+.alias-primary{font-weight:800;color:#1d4ed8}
+.alias-orig{color:#94a3b8;font-size:9px;margin-left:6px;font-weight:400}
+.group-chip{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:#dcfce7;color:#146c35;border:1px solid #86efac;font-size:8.5px;font-weight:800;letter-spacing:.2px}
+.alias-overlay{position:fixed;inset:0;background:rgba(10,32,55,.55);display:none;place-items:center;z-index:90;padding:20px}
+.alias-overlay.open{display:grid}
+.alias-box{background:#fff;width:1120px;max-height:88vh;border-radius:13px;border:1px solid #cfdeeb;box-shadow:0 24px 60px rgba(10,32,55,.28);display:flex;flex-direction:column;overflow:hidden}
+.alias-head{padding:14px 18px;background:#f5f9fd;border-bottom:1px solid #e1eaf3;display:flex;align-items:center;gap:10px}
+.alias-head b{color:#12304f;font-size:14px}
+.alias-head span{color:#7e93a9;font-size:10.5px}
+.alias-tools{padding:10px 18px;display:flex;gap:8px;border-bottom:1px solid #e8eef5;align-items:center}
+.alias-tools input,.alias-tools select{padding:6px 9px;border:1px solid #d9e4ef;border-radius:6px;font-size:11px;outline:none}
+.alias-tools button{padding:6px 10px;border:1px solid #d9e4ef;background:#eaf2fa;color:#2b5f96;border-radius:6px;font-size:10.5px;font-weight:700;cursor:pointer}
+.alias-tools button:hover{background:#dbeaf8}
+.alias-table{overflow:auto;padding:0 18px 18px}
+.alias-row{display:grid;grid-template-columns:26px 100px 1fr 210px 160px;gap:8px;align-items:center;padding:6px 4px;border-bottom:1px solid #edf2f7;font-size:10.5px}
+.alias-row.head{position:sticky;top:0;background:#fff;font-weight:800;color:#7e93a9;text-transform:uppercase;letter-spacing:.6px;font-size:9px;padding-top:10px}
+.alias-row input{width:100%;padding:5px 7px;border:1px solid #e2e9f1;border-radius:5px;font-size:10.5px;outline:none}
+.alias-row input:focus{border-color:#6b9bc4}
+.alias-code{font-family:monospace;color:#3b6e9e}
+.alias-note{color:#7e93a9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.alias-close{margin-left:auto;border:none;background:#e4edf6;color:#40597a;width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:14px}
+.alias-bulk{padding:9px 18px;background:#fafcff;border-bottom:1px solid #e8eef5;display:flex;gap:8px;align-items:center;font-size:10.5px;color:#6c8299}
+.alias-bulk input,.alias-bulk select{padding:5px 8px;border:1px solid #d9e4ef;border-radius:6px;font-size:10.5px;outline:none}
+.alias-bulk button{padding:5px 10px;border:1px solid #cfdeeb;background:#eaf2fa;color:#2b5f96;border-radius:6px;font-size:10px;font-weight:700;cursor:pointer}
+.alias-bulk button:hover{background:#dbeaf8}
+.group-card{background:#fff;border:1px solid #dce6f1;border-radius:10px;padding:12px 14px;margin:0 18px 12px}
+.group-card h4{font-size:12px;color:#12304f;margin-bottom:7px;display:flex;align-items:center;gap:8px}
+.group-card h4 span{font-size:9.5px;color:#7e93a9;font-weight:600}
+.group-card button{margin-left:auto;border:1px solid #d9e4ef;background:#f5f9fd;color:#40597a;border-radius:5px;padding:3px 8px;font-size:9.5px;cursor:pointer}
+.group-members{display:flex;flex-wrap:wrap;gap:6px}
+.group-member{background:#f5f9fd;border:1px solid #e1eaf3;border-radius:6px;padding:4px 8px;font-size:10px;color:#40597a}
+.group-member b{color:#1d4ed8}
+.group-member small{color:#94a3b8;margin-left:5px}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div id="deck">
+<div id="stage">
+
+<!-- ============ SLIDE 1 : TITLE ============ -->
+<section class="slide active">
+  <div class="head">
+    <div>
+      <div class="kicker">Screen 08 · Complete Audited Trial Balance (AccBom Group Tree)</div>
+      <h2>Enterprise Trial Balance — Group → Sub-Group → Parent → Ledger Tree</h2>
+    </div>
+    <div class="head-meta">
+      <span class="sample-pill"><span id="tb-badge">AUDITED BALANCE</span></span>
+      <span class="asof"><span id="tb-badge-line">Loading live audited totals…</span></span>
+    </div>
+  </div>
+  <div class="content">
+    <!-- Top Summary Root Metric Cards -->
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px">
+      <div class="card" style="padding:6px 10px;border-left:4px solid var(--blue)">
+        <div style="font-size:9.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--muted)">1. ASSETS (A000000001)</div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:2px">
+          <span style="font-size:14px;font-weight:800;color:var(--ink)"><span id="tb-assets-val">₹0</span></span>
+          <span class="pill p-blue" style="font-size:9px"><span id="tb-assets-count">0 Accounts</span></span>
+        </div>
+        <div style="font-size:9.5px;color:var(--muted);margin-top:2px"><span id="tb-assets-sub">Loading…</span></div>
+      </div>
+      <div class="card" style="padding:6px 10px;border-left:4px solid #8b5cf6">
+        <div style="font-size:9.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--muted)">2. LIABILITY (A000000002)</div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:2px">
+          <span style="font-size:14px;font-weight:800;color:var(--ink)"><span id="tb-liab-val">₹0</span></span>
+          <span class="pill p-blue" style="font-size:9px"><span id="tb-liab-count">0 Accounts</span></span>
+        </div>
+        <div style="font-size:9.5px;color:var(--muted);margin-top:2px"><span id="tb-liab-sub">Loading…</span></div>
+      </div>
+      <div class="card" style="padding:6px 10px;border-left:4px solid var(--green)">
+        <div style="font-size:9.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--muted)">3. INCOME (A000000003)</div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:2px">
+          <span style="font-size:14px;font-weight:800;color:var(--green)"><span id="tb-inc-val">₹0</span></span>
+          <span class="pill p-green" style="font-size:9px"><span id="tb-inc-count">0 Accounts</span></span>
+        </div>
+        <div style="font-size:9.5px;color:var(--muted);margin-top:2px"><span id="tb-inc-sub">Loading…</span></div>
+      </div>
+      <div class="card" style="padding:6px 10px;border-left:4px solid var(--amber)">
+        <div style="font-size:9.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--muted)">4. EXPENSES (A000000004)</div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:2px">
+          <span style="font-size:14px;font-weight:800;color:var(--amber)"><span id="tb-exp-val">₹0</span></span>
+          <span class="pill p-amber" style="font-size:9px"><span id="tb-exp-count">0 Accounts</span></span>
+        </div>
+        <div style="font-size:9.5px;color:var(--muted);margin-top:2px"><span id="tb-exp-sub">Loading…</span></div>
+      </div>
+    </div>
+
+    <!-- Interactive Navigation, Depth & Search Bar -->
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap">
+      <div class="tab-bar" style="margin-bottom:0">
+        <button class="tab-btn active" id="tb-f-all" onclick="if (!window.__cfRLUnblockHandlers) return false; filterTBRoot('all')" data-cf-modified-ab8f5180a579fc48cc827a9e-="">🌐 All (<span id="tb-n-all">0</span>)</button>
+        <button class="tab-btn" id="tb-f-assets" onclick="if (!window.__cfRLUnblockHandlers) return false; filterTBRoot('assets')" data-cf-modified-ab8f5180a579fc48cc827a9e-="">🏛️ Assets (<span id="tb-n-assets">0</span>)</button>
+        <button class="tab-btn" id="tb-f-liab" onclick="if (!window.__cfRLUnblockHandlers) return false; filterTBRoot('liab')" data-cf-modified-ab8f5180a579fc48cc827a9e-="">📜 Liabilities (<span id="tb-n-liab">0</span>)</button>
+        <button class="tab-btn" id="tb-f-inc" onclick="if (!window.__cfRLUnblockHandlers) return false; filterTBRoot('inc')" data-cf-modified-ab8f5180a579fc48cc827a9e-="">📈 Income (<span id="tb-n-inc">0</span>)</button>
+        <button class="tab-btn" id="tb-f-exp" onclick="if (!window.__cfRLUnblockHandlers) return false; filterTBRoot('exp')" data-cf-modified-ab8f5180a579fc48cc827a9e-="">📉 Expenses (<span id="tb-n-exp">0</span>)</button>
+      </div>
+
+      <div style="display:flex;gap:4px;margin-left:auto">
+        <button class="tab-btn" id="btn-dep-0" style="padding:4px 8px;font-size:10.5px" onclick="if (!window.__cfRLUnblockHandlers) return false; setTBDepth(0)" data-cf-modified-ab8f5180a579fc48cc827a9e-="">Roots (L1)</button>
+        <button class="tab-btn" id="btn-dep-1" style="padding:4px 8px;font-size:10.5px" onclick="if (!window.__cfRLUnblockHandlers) return false; setTBDepth(1)" data-cf-modified-ab8f5180a579fc48cc827a9e-="">Groups (L2)</button>
+        <button class="tab-btn active" id="btn-dep-2" style="padding:4px 8px;font-size:10.5px" onclick="if (!window.__cfRLUnblockHandlers) return false; setTBDepth(2)" data-cf-modified-ab8f5180a579fc48cc827a9e-="">Sub-Groups (L3)</button>
+        <button class="tab-btn" id="btn-dep-3" style="padding:4px 8px;font-size:10.5px" onclick="if (!window.__cfRLUnblockHandlers) return false; setTBDepth(3)" data-cf-modified-ab8f5180a579fc48cc827a9e-="">Ledgers (L4)</button>
+        <button class="tab-btn active" id="btn-dep-99" style="padding:4px 8px;font-size:10.5px" onclick="if (!window.__cfRLUnblockHandlers) return false; setTBDepth(99)" data-cf-modified-ab8f5180a579fc48cc827a9e-="">Party Bills (L5+)</button>
+        <button class="tab-btn active" id="btn-toggle-bills" style="padding:4px 8px;font-size:10.5px;background:#1e3a8a;color:#fff" onclick="if (!window.__cfRLUnblockHandlers) return false; toggleBillsVisibility()" data-cf-modified-ab8f5180a579fc48cc827a9e-="">📋 Party Bills Level: ON</button>
+      </div>
+
+      <div style="position:relative;width:210px">
+        <input type="text" id="tb-search-input" placeholder="🔍 Search account or code..." oninput="if (!window.__cfRLUnblockHandlers) return false; onTBSearch(this.value)" style="width:100%;box-sizing:border-box;padding:4px 9px;font-size:11px;border:1.5px solid var(--line);border-radius:6px;outline:none" data-cf-modified-ab8f5180a579fc48cc827a9e-="">
+      </div>
+      <button class="tab-btn" onclick="if (!window.__cfRLUnblockHandlers) return false; openAliasManager()" title="Add your own names and groups for ledgers" style="border-color:#93b8db" data-cf-modified-ab8f5180a579fc48cc827a9e-="">🏷 Alias &amp; Groups (<span id="alias-count">0</span>)</button>
+      <button class="tab-btn" onclick="if (!window.__cfRLUnblockHandlers) return false; openGroupView()" title="See ledgers grouped by your own custom groups" style="border-color:#a5b4fc" data-cf-modified-ab8f5180a579fc48cc827a9e-="">👥 My Groups (<span id="mygroup-count">0</span>)</button>
+      <select id="alias-group-filter" onchange="if (!window.__cfRLUnblockHandlers) return false; tbState.aliasGroup=this.value;renderTBTable()" style="padding:4px 7px;font-size:10.5px;border:1.5px solid var(--line);border-radius:6px;background:#fff" data-cf-modified-ab8f5180a579fc48cc827a9e-=""><option value="">Group: All</option></select>
+    </div>
+
+    <!-- Main Hierarchical Trial Balance Table Container -->
+    <div class="card" style="padding:0; max-height:360px; overflow-y:auto; border:1px solid var(--line)">
+      <table class="tbl tb-table" id="tb-tree-table" style="margin:0; width:100%; border-collapse:collapse">
+        <!-- Rendered via JavaScript -->
+      </table>
+    </div>
+
+    <!-- Pinned Grand Total Reconciliation Strip -->
+    <div style="margin-top:6px;display:flex;gap:8px;align-items:center;padding:5px 10px;border-radius:6px;background:#f8fafc;border:1.5px solid #cbd5e1;font-size:10.5px">
+      <div><b>GRAND RECONCILIATION:</b></div>
+      <div class="chip" style="margin:0">Opening: <b class="g"><span id="tb-op-dr">₹0</span> Dr</b> = <b class="g"><span id="tb-op-cr">₹0</span> Cr</b> (Diff: <span id="tb-op-diff">₹0.00</span>)</div>
+      <div class="chip" style="margin:0">Period Activity: <b><span id="tb-per-dr">₹0</span> Dr</b> = <b><span id="tb-per-cr">₹0</span> Cr</b> (Diff: <span id="tb-per-diff">₹0.00</span>)</div>
+      <div class="chip" style="margin:0">Closing Balance: <b class="g"><span id="tb-cl-dr">₹0</span> Dr</b> = <b class="g"><span id="tb-cl-cr">₹0</span> Cr</b></div>
+      <div style="margin-left:auto"><span class="pill p-green"><span class="dot"></span><span id="tb-varbadge">✓ ZERO VARIANCE · BALANCED</span></span></div>
+    </div>
+  </div>
+  <div class="foot"><span>LedgerLive — Audited Enterprise Edition v2 · <span id="tb-company">Accurate.Mdb — live</span></span><span>10 / 13</span></div>
+</section>
+
+<section class="slide" style="padding:0;background:#eaf1f8">
+  <iframe title="Live Month Cards — Accurate.Mdb" style="width:1280px;height:720px;border:0;display:block" src="/month-cards.html"></iframe>
+<div style="position:absolute;right:18px;bottom:12px;z-index:3;background:rgba(255,255,255,.9);padding:3px 9px;border-radius:6px;font-size:10px;font-weight:700;color:#40597a">13 / 13</div>
+</section>
+
+</div>
+</div>
+
+<div id="aliasModal" class="alias-overlay" onclick="if (!window.__cfRLUnblockHandlers) return false; if(event.target==this)closeAliasManager()" data-cf-modified-ab8f5180a579fc48cc827a9e-="">
+  <div class="alias-box">
+    <div class="alias-head"><b>Ledger aliases &amp; groups</b><span>Your names are saved in this browser · export to keep a backup</span><button class="alias-close" onclick="if (!window.__cfRLUnblockHandlers) return false; closeAliasManager()" data-cf-modified-ab8f5180a579fc48cc827a9e-="">✕</button></div>
+    <div class="alias-tools">
+      <input id="alias-search" placeholder="Search ledger or code…" oninput="if (!window.__cfRLUnblockHandlers) return false; renderAliasRows()" style="width:240px" data-cf-modified-ab8f5180a579fc48cc827a9e-="">
+      <select id="alias-group-filter2" onchange="if (!window.__cfRLUnblockHandlers) return false; renderAliasRows()" data-cf-modified-ab8f5180a579fc48cc827a9e-=""><option value="">All groups</option></select>
+      <button onclick="if (!window.__cfRLUnblockHandlers) return false; exportAliases()" data-cf-modified-ab8f5180a579fc48cc827a9e-="">⬇ Export JSON</button>
+      <button onclick="if (!window.__cfRLUnblockHandlers) return false; document.getElementById('aliasImportFile').click()" data-cf-modified-ab8f5180a579fc48cc827a9e-="">⬆ Import JSON</button>
+      <span id="alias-saved" style="color:#2f8f79;font-size:10px"></span>
+    </div>
+    <div class="alias-bulk"><b id="selected-count">0 selected</b><input id="bulk-group-name" placeholder="Type a new custom group name…" style="width:210px"><select id="bulk-group-select"><option value="">…or pick existing group</option></select><button onclick="if (!window.__cfRLUnblockHandlers) return false; assignSelectedGroup()" data-cf-modified-ab8f5180a579fc48cc827a9e-="">Assign selected</button><button onclick="if (!window.__cfRLUnblockHandlers) return false; clearSelectedGroup()" data-cf-modified-ab8f5180a579fc48cc827a9e-="">Remove group</button><button onclick="if (!window.__cfRLUnblockHandlers) return false; openSuggestModal()" style="background:#dcfce7;border-color:#86efac;color:#146c35;font-weight:800" title="Review the agent-suggested group for every ledger (read from the full tree) and apply them" data-cf-modified-ab8f5180a579fc48cc827a9e-="">✨ Suggested grouping…</button><span>Agent-suggested groups — read all 352 ledgers, never overwrites yours, nothing shown in the tree until you apply</span></div>
+    <div class="alias-table" id="aliasRows"></div>
+    <datalist id="aliasGroupsList"></datalist>
+  </div>
+</div>
+<div id="suggestModal" class="alias-overlay" onclick="if (!window.__cfRLUnblockHandlers) return false; if(event.target==this)closeSuggestModal()" data-cf-modified-ab8f5180a579fc48cc827a9e-="">
+  <div class="alias-box" style="width:1120px">
+    <div class="alias-head"><b>Agent-suggested grouping</b><span>Read every ledger in the live Trial Balance first · names are ours, not the TB hierarchy’s · applying never overwrites a group you set yourself</span><button class="alias-close" onclick="if (!window.__cfRLUnblockHandlers) return false; closeSuggestModal()" data-cf-modified-ab8f5180a579fc48cc827a9e-="">✕</button></div>
+    <div class="alias-tools">
+      <input id="suggest-search" placeholder="Search ledger, code or group…" oninput="if (!window.__cfRLUnblockHandlers) return false; renderSuggestRows()" style="width:250px" data-cf-modified-ab8f5180a579fc48cc827a9e-="">
+      <select id="suggest-group-filter" onchange="if (!window.__cfRLUnblockHandlers) return false; renderSuggestRows()" data-cf-modified-ab8f5180a579fc48cc827a9e-=""><option value="">All groups</option></select>
+      <span id="suggest-count" style="color:#40597a;font-size:10.5px"></span>
+    </div>
+    <div class="alias-table" id="suggestRows" style="max-height:50vh;overflow-y:auto"></div>
+    <div style="padding:12px 16px;display:flex;gap:12px;align-items:center;border-top:1px solid #dbe6ef">
+      <button onclick="if (!window.__cfRLUnblockHandlers) return false; applySuggestedGroups()" style="background:#dcfce7;border-color:#86efac;color:#146c35;font-weight:800" data-cf-modified-ab8f5180a579fc48cc827a9e-="">✓ Apply suggested grouping — keeps any group you already set</button>
+      <span style="font-size:10px;color:#64748b;max-width:520px">○ = no group set, will be assigned · ● = you already set one, will be kept. Saved in this browser like your other groups.</span>
+    </div>
+  </div>
+</div>
+<input type="file" id="aliasImportFile" accept="application/json,.json" style="display:none" onchange="if (!window.__cfRLUnblockHandlers) return false; importAliases(this)" data-cf-modified-ab8f5180a579fc48cc827a9e-="">
+<div id="groupView" class="alias-overlay" onclick="if (!window.__cfRLUnblockHandlers) return false; if(event.target==this)closeGroupView()" data-cf-modified-ab8f5180a579fc48cc827a9e-="">
+  <div class="alias-box" style="width:900px">
+    <div class="alias-head"><b>My Groups</b><span>Only the groups you created — not the Trial Balance's built-in groups</span><button class="alias-close" onclick="if (!window.__cfRLUnblockHandlers) return false; closeGroupView()" data-cf-modified-ab8f5180a579fc48cc827a9e-="">✕</button></div>
+    <div class="alias-table" id="groupList" style="padding:18px"></div>
+  </div>
+</div>
+<div id="nav">
+  <button id="prev" title="Previous (←)">‹</button>
+  <span id="counter">1 / 2</span>
+  <div id="dots"></div>
+  <button id="next" title="Next (→)">›</button>
+</div>
+
+<script type="ab8f5180a579fc48cc827a9e-text/javascript">
+// Live ledger data is fetched from /api/data at runtime — this file embeds no business records.
+
+/* tbRawData is NOT embedded here — it is loaded from /api/data (trial_balance.rows). */
+let tbRawData = [];
+let tbTotals = null;
+
+function fmtIndian(n){
+  var num = Number(n)||0, v = Math.abs(num), sign = num < 0 ? '-' : '';
+  var parts = v.toFixed(2).split('.'); var intPart = parts[0]; var dec = parts[1];
+  if (intPart.length > 3) {
+    var last3 = intPart.substring(intPart.length - 3), other = intPart.substring(0, intPart.length - 3), out = '';
+    while (other.length > 2) { out = ',' + other.substring(other.length - 2) + out; other = other.substring(0, other.length - 2); }
+    intPart = other + out + ',' + last3;
+  }
+  return sign + '\u20b9' + intPart + (dec !== '00' ? '.' + dec : '');
+}
+function compactIN(n){
+  var v = Math.abs(Number(n)||0);
+  if (v >= 1e7) return '\u20b9' + (v/1e7).toFixed(2) + 'Cr';
+  if (v >= 1e5) return '\u20b9' + (v/1e5).toFixed(2) + 'L';
+  return '\u20b9' + Math.round(v).toLocaleString('en-IN');
+}
+function shortName(n){ n = String(n||'').trim(); return n.length > 26 ? n.substring(0, 25) + '\u2026' : n; }
+var TB_ROOT_MAP = { assets:'A000000001', liab:'A000000002', inc:'A000000003', exp:'A000000004' };
+function setText(id, v){ var el = document.getElementById(id); if (el) el.textContent = v; }
+function applyTBCards(){
+  var byRoot = {};
+  tbRawData.forEach(function(r){ var k = String(r.p).split('/')[0]; (byRoot[k] = byRoot[k] || []).push(r); });
+  var all = 0;
+  var CREDIT_SIDE = { liab: true, inc: true };   // accounting-equation cards: net closing position
+  Object.keys(TB_ROOT_MAP).forEach(function(key){
+    var rid = TB_ROOT_MAP[key], rows = byRoot[rid] || [];
+    var rootRow = null;
+    rows.forEach(function(r){ if (r.id === rid) rootRow = r; });
+    var count = rows.length; all += count;
+    var sign = function(r){ var n = (r.cdb||0) - (r.ccr||0); return CREDIT_SIDE[key] ? -n : n; };
+    var closeBal = rootRow ? sign(rootRow) : 0;
+    setText('tb-' + key + '-val', fmtIndian(Math.abs(closeBal)));
+    setText('tb-' + key + '-count', count + ' Account' + (count === 1 ? '' : 's'));
+    var topKids = rows.filter(function(r){ return r.d === 1; })
+      .sort(function(a,b){ return sign(b) - sign(a); })
+      .slice(0, 3)
+      .map(function(r){ return shortName(r.name) + ' ' + compactIN(Math.max(0, sign(r))); });
+    setText('tb-' + key + '-sub', topKids.length ? topKids.join(' \u00b7 ') : '\u2014');
+    setText('tb-n-' + key, String(count));
+  });
+  setText('tb-n-all', String(all));
+}
+function applyTBTotals(tot, company){
+  tot = tot || {};
+  setText('tb-op-dr', fmtIndian(tot.op_dr));  setText('tb-op-cr', fmtIndian(tot.op_cr));
+  setText('tb-per-dr', fmtIndian(tot.per_dr)); setText('tb-per-cr', fmtIndian(tot.per_cr));
+  setText('tb-cl-dr', fmtIndian(tot.cl_dr));  setText('tb-cl-cr', fmtIndian(tot.cl_cr));
+  setText('tb-op-diff', fmtIndian(Math.abs((tot.op_dr||0) - (tot.op_cr||0))));
+  setText('tb-per-diff', fmtIndian(Math.abs((tot.per_dr||0) - (tot.per_cr||0))));
+  var v = Math.abs(tot.variance||0);
+  setText('tb-badge-line', 'Dr: ' + fmtIndian(tot.cl_dr) + ' = Cr: ' + fmtIndian(tot.cl_cr) + ' \u00b7 Variance: ' + fmtIndian(v));
+  setText('tb-badge', v < 0.005 ? '\u2713 AUDITED BALANCE' : 'VARIANCE ' + fmtIndian(v));
+  setText('tb-varbadge', v < 0.005 ? '\u2713 ZERO VARIANCE \u00b7 BALANCED' : 'VARIANCE ' + fmtIndian(v));
+  if (company) setText('tb-company', company);
+}
+async function bootLiveData(){
+  var tbl = document.getElementById('tb-tree-table');
+  try {
+    var res = await fetch('/api/data', {cache:'no-store'});
+    var ct = res.headers.get('content-type') || '';
+    if (!res.ok || ct.indexOf('application/json') === -1) throw new Error('no JSON API at /api/data');
+    var j = await res.json();
+    var tb = j.trial_balance || {rows:[], totals:{}};
+    tbTotals = tb.totals || {};
+    tbRawData = (tb.rows || []).map(function(r){
+      return { id:r.id, name:r.name, grp:r.type === 'Group', d:r.d, pid:r.pid, p:r.p,
+               odb:r.op_dr, ocr:r.op_cr, db:r.per_dr, cr:r.per_cr, cdb:r.cl_dr, ccr:r.cl_cr,
+               k:!!r.k, is_bill:false, code:r.code };
+    });
+    applyTBTotals(tbTotals, j.company);
+    applyTBCards();
+  } catch (e) {
+    if (tbl) tbl.innerHTML = '<tbody><tr><td colspan="8" style="padding:28px;text-align:center;color:#b91c1c;font-size:13px">Live data could not be loaded from /api/data.<br><span style="color:#64748b">Start the app with "python app.py" and reload this page.</span></td></tr></tbody>';
+    setText('tb-badge-line', 'LIVE DATA UNAVAILABLE');
+  } finally {
+    refreshAliasUI();
+    renderTBTable();
+  }
+}
+
+
+let tbState = {
+  root: 'all',
+  maxDepth: 3,
+  collapsedPaths: {},
+  search: '',
+  showBills: true,
+  aliasGroup: ''
+};
+
+function formatTB(val) {
+  if (!val || Math.abs(val) < 0.005) return '<span style="color:#cbd5e1">—</span>';
+  const sign = val < 0 ? '-' : '';
+  const absVal = Math.abs(val);
+  const parts = absVal.toFixed(2).split('.');
+  let intPart = parts[0];
+  const decPart = parts[1];
+  
+  if (intPart.length > 3) {
+    const last3 = intPart.substring(intPart.length - 3);
+    let other = intPart.substring(0, intPart.length - 3);
+    let formattedOther = '';
+    while (other.length > 2) {
+      formattedOther = ',' + other.substring(other.length - 2) + formattedOther;
+      other = other.substring(0, other.length - 2);
+    }
+    intPart = other + formattedOther + ',' + last3;
+  }
+  return sign + '₹' + intPart + (decPart !== '00' ? '.' + decPart : '');
+}
+
+function filterTBRoot(rootKey) {
+  tbState.root = rootKey;
+  ['all', 'assets', 'liab', 'inc', 'exp'].forEach(k => {
+    const btn = document.getElementById('tb-f-' + k);
+    if (btn) btn.classList.toggle('active', k === rootKey);
+  });
+  renderTBTable();
+}
+
+function setTBDepth(d) {
+  tbState.maxDepth = d;
+  tbState.collapsedPaths = {};
+  [0, 1, 2, 3, 99].forEach(lvl => {
+    const btn = document.getElementById('btn-dep-' + lvl);
+    if (btn) btn.classList.toggle('active', lvl === d);
+  });
+  renderTBTable();
+}
+
+function toggleBillsVisibility() {
+  tbState.showBills = !tbState.showBills;
+  const btn = document.getElementById('btn-toggle-bills');
+  if (btn) {
+    btn.classList.toggle('active', tbState.showBills);
+    btn.innerHTML = tbState.showBills ? '📋 Party Bills Level: ON' : '📋 Party Bills Level: OFF';
+  }
+  renderTBTable();
+}
+
+function toggleTBRow(path) {
+  if (tbState.collapsedPaths[path]) {
+    delete tbState.collapsedPaths[path];
+  } else {
+    tbState.collapsedPaths[path] = true;
+  }
+  renderTBTable();
+}
+
+function onTBSearch(term) {
+  tbState.search = (term || '').trim().toLowerCase();
+  renderTBTable();
+}
+
+
+// ===== USER-DEFINED LEDGER ALIASES & GROUPS (saved in this browser) =====
+const ALIAS_KEY='ledgerlive_ledger_aliases_v1';
+let ledgerAliases={}, selectedAliases=new Set();
+try{ ledgerAliases=JSON.parse(localStorage.getItem(ALIAS_KEY)||'{}')||{}; }catch(e){ ledgerAliases={}; }
+/* Server-shared copy of aliases/groups (works even if this browser blocks localStorage,
+   and keeps the same groups on every device that opens this page). */
+function syncAliasesToServer(){
+  return fetch('/api/aliases',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({aliases:ledgerAliases})})
+    .then(r=>r.ok?r.json():Promise.reject(new Error('HTTP '+r.status)))
+    .then(()=>{ const f=document.getElementById('alias-saved'); if(f){f.textContent='Saved on this browser & server ✓'; setTimeout(()=>f.textContent='',2200);} })
+    .catch(()=>{ const f=document.getElementById('alias-saved'); if(f){f.textContent='Saved on this browser only (server unavailable)';} });
+}
+function syncAliasesFromServerNow(){
+  return fetch('/api/aliases',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
+    const srv=(j&&j.aliases)||{};
+    let changed=false;
+    Object.keys(srv).forEach(id=>{
+      if(!ledgerAliases[id]){ const sv=srv[id]||{}; ledgerAliases[id]={alias:String(sv.alias||''),group:String(sv.group||'')}; changed=true; }
+    });
+    if(changed){ try{ localStorage.setItem(ALIAS_KEY,JSON.stringify(ledgerAliases)); }catch(e){} refreshAliasUI(); renderTBTable(); }
+  }).catch(()=>{});
+}
+function aliasEscape(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function aliasOf(id){return ledgerAliases[id]||{alias:'',group:''};}
+function persistAliases(){
+  try{ localStorage.setItem(ALIAS_KEY,JSON.stringify(ledgerAliases)); }catch(e){ /* blocked/full — server copy still saves it */ }
+  const f=document.getElementById('alias-saved'); if(f) f.textContent='Saving…';
+  refreshAliasUI(); renderTBTable();
+  syncAliasesToServer();
+}
+function setAlias(id,field,value,silent){
+  const cur={alias:'',group:'',...aliasOf(id)};
+  cur[field]=String(value||'').trim();
+  if(!cur.alias && !cur.group) delete ledgerAliases[id]; else ledgerAliases[id]=cur;
+  if(!silent)persistAliases();
+}
+function aliasGroups(){return [...new Set(Object.values(ledgerAliases).map(x=>x.group).filter(Boolean))].sort();}
+const SUGGESTED_GROUPS = {"A000000057":"Capital – Devendra P. Bachkaniwala","A000000060":"Family & Sister Concern – Current Balances","A000000061":"Family & Sister Concern – Current Balances","A000000070":"Co-operative Society Dues","A000000089":"Buildings & Flats","A000000090":"Buildings & Flats","A000000091":"Household & Office Equipment","A000000092":"Commercial Property – Shops & Markets","A000000096":"Commercial Property – Shops & Markets","A000000097":"Ornaments & Silverware","A000000099":"Buildings & Flats","A000000101":"Ornaments & Silverware","A000000108":"Bank Fixed Deposits – Union Bank","A000000109":"Bank Fixed Deposits – Union Bank","A000000110":"Bank Fixed Deposits – Union Bank","A000000111":"Bank Fixed Deposits – Union Bank","A000000112":"Bank Fixed Deposits – Union Bank","A000000113":"Bank Fixed Deposits – Union Bank","A000000122":"Co-operative Shares & Membership","A000000125":"Life Insurance Policies","A000000126":"Life Insurance Policies","A000000129":"Provident Fund & PPF","A000000130":"Provident Fund & PPF","A000000155":"Mutual Funds – Equity","A000000182":"Sister-Concern Shares & LLPs","A000000186":"Sister-Concern Shares & LLPs","A000000198":"Capital – Proprietary Firm Entities","A000000202":"Capital – Proprietary Firm Entities","A000000204":"Capital – Devendra P. Bachkaniwala","A000000205":"Capital – Proprietary Firm Entities","A000000207":"Capital – Proprietary Firm Entities","A000000208":"Capital – Proprietary Firm Entities","A000000216":"Family & Sister Concern – Current Balances","A000000218":"Family & Sister Concern – Current Balances","A000000230":"Shop Creditors – Japan Market","A000000236":"Cash in Hand","A000000244":"Repairs & Maintenance","A000000245":"Bank Charges","A000000249":"Capital Withdrawals","A000000250":"Rental Income – Commercial","A000000251":"Electricity & Gas Expenses","A000000263":"Salary Income","A000000275":"Household & Office Equipment","A000000278":"Electricity & Gas Expenses","A000000287":"Vehicles & Conveyance","A000000290":"Bank Loans & Cash Credit","A000000291":"Brokerage & Commission Paid","A000000298":"Household & Office Equipment","A000000378":"Wastage","A000000390":"Club & Membership Subscriptions","A000000393":"Rental Income – Residential","A000000405":"Broker & Depository Payables","A000000422":"Tenant Security Deposits – Parth Residency","A000000432":"Sister-Concern Shares & LLPs","A000000433":"Sister-Concern Shares & LLPs","A000000455":"Land – Plots","A000000467":"Commercial Property – Shops & Markets","A000000499":"Donations","A000000501":"Bank Accounts – Savings","A000000635":"Bank Interest Income","A000000645":"Land – Non-Agricultural","A000000669":"Other Creditors – Individuals","A000000670":"Salary Payable – Companies","A000000676":"Club & Membership Subscriptions","A000000677":"Life Insurance Policies","A000000679":"Life Insurance Policies","A000000684":"Household & Office Equipment","A000000709":"Advances for Land Purchases","A000000741":"Capital – Partnership & LLP Entities","A000000747":"Security Deposits – Property & Other","A000000748":"Security Deposits – Property & Other","A000000749":"Security Deposits – Property & Other","A000000751":"Commercial Property – Shops & Markets","A000000754":"Family & Sister Concern – Current Balances","A000000756":"Household & Office Equipment","A000000757":"Household & Office Equipment","A000000758":"Household & Office Equipment","A000000764":"Life Insurance Policies","A000000765":"Life Insurance Policies","A000000766":"Life Insurance Policies","A000000767":"Life Insurance Policies","A000000768":"Life Insurance Policies","A000000796":"Co-operative Society Dues","A000000809":"Life Insurance Policies","A000000818":"Life Insurance Policies","A000000844":"Salary Payable – Companies","A000000881":"Other Creditors – Firms & Companies","A000000903":"Co-operative Society Dues","A000000959":"Sweep Fixed Deposits – HDFC Bank","A000000992":"Bank Fixed Deposits – Union Bank","A000001003":"Shop Creditors – Lal Darwaja","A000001005":"Shop Creditors – Lal Darwaja","A000001015":"Bank Fixed Deposits – HDFC Bank","A000001017":"Advances for Land Purchases","A000001018":"Advances for Land Purchases","A000001019":"Advances for Land Purchases","A000001020":"Advances for Land Purchases","A000001021":"Advances for Land Purchases","A000001022":"Advances for Land Purchases","A000001023":"Advances for Land Purchases","A000001031":"Bank Fixed Deposits – Kalupur Commercial","A000001037":"Shop Creditors – Japan Market","A000001041":"Utility Security Deposits – Power","A000001042":"Utility Security Deposits – Power","A000001043":"Utility Security Deposits – Power","A000001044":"Utility Security Deposits – Power","A000001045":"Utility Security Deposits – Power","A000001046":"Utility Security Deposits – Power","A000001047":"Utility Security Deposits – Power","A000001048":"Utility Security Deposits – Power","A000001049":"Utility Security Deposits – Power","A000001050":"Utility Security Deposits – Power","A000001051":"Utility Security Deposits – Power","A000001052":"Utility Security Deposits – Power","A000001053":"Utility Security Deposits – Power","A000001054":"Utility Security Deposits – Power","A000001055":"Utility Security Deposits – Power","A000001056":"Utility Security Deposits – Power","A000001058":"Utility Security Deposits – Power","A000001059":"Utility Security Deposits – Power","A000001060":"Utility Security Deposits – Power","A000001061":"Electricity Bills & Connection Dues","A000001065":"Electricity Bills & Connection Dues","A000001073":"Electricity Bills & Connection Dues","A000001081":"Commercial Property – Shops & Markets","A000001164":"Buildings & Flats","A000001165":"Buildings & Flats","A000001167":"Land – Non-Agricultural","A000001168":"Land – Non-Agricultural","A000001169":"Land – Non-Agricultural","A000001170":"Land – Non-Agricultural","A000001204":"Family & Sister Concern – Current Balances","A000001205":"Municipal & Gram Panchayat Dues","A000001207":"Bank Loans & Cash Credit","A000001209":"Bank Accounts – Savings","A000001218":"Mutual Funds – Hybrid / Balanced","A000001220":"Mutual Funds – Debt / Liquid","A000001224":"Mutual Funds – Debt / Liquid","A000001225":"Mutual Funds – Equity","A000001227":"Mutual Funds – Equity","A000001238":"Mutual Funds – Equity","A000001249":"Land – Plots","A000001254":"Land – Plots","A000001255":"Construction & Development Provisions","A000001287":"Mutual Funds – Hybrid / Balanced","A000001294":"Residents & Association Dues","A000001384":"Workmen Compensation Payable","A000001385":"Workmen Compensation Payable","A000001393":"Vehicle Running & Maintenance","A000001444":"Listed Equity Shares","A000001448":"Listed Equity Shares","A000001451":"Listed Equity Shares","A000001452":"Listed Equity Shares","A000001455":"Listed Equity Shares","A000001471":"Insurance Premiums Payable","A000001484":"Life Insurance Policies","A000001485":"Travel Expenses","A000001497":"Shop Creditors – Japan Market","A000001506":"Tenant Security Deposits – Mota Borsara","A000001513":"Credit Card Balances","A000001538":"Salary & Employee Benefits","A000001542":"Bank Accounts – Savings","A000001552":"Membership & Subscription Fees","A000001553":"Gas Bills Dues","A000001554":"Bank Loans & Cash Credit","A000001568":"Mutual Funds – Debt / Liquid","A000001579":"Mutual Funds – Equity","A000001580":"Mutual Funds – Equity","A000001582":"Mutual Funds – Equity","A000001587":"Mutual Funds – Equity","A000001589":"Mutual Funds – Hybrid / Balanced","A000001590":"Mutual Funds – Equity","A000001596":"Sovereign Gold Bonds","A000001601":"Other Creditors – Individuals","A000001634":"Sister-Concern Shares & LLPs","A000001635":"Co-operative Shares & Membership","A000001651":"Shop Creditors – Lal Darwaja","A000001652":"Shop Creditors – Japan Market","A000001653":"Shop Creditors – Japan Market","A000001661":"Bank Fixed Deposits – Union Bank","A000001662":"Property Tax","A000001694":"Shop Creditors – Japan Market","A000001707":"Buildings & Flats","A000001717":"Shop Creditors – Japan Market","A000001725":"Electricity Bills & Connection Dues","A000001729":"Other Creditors – Firms & Companies","A000001732":"Mutual Funds – Equity","A000001735":"Mutual Funds – Equity","A000001736":"Mutual Funds – Equity","A000001737":"Mutual Funds – Equity","A000001740":"Mutual Funds – Equity","A000001741":"Mutual Funds – Debt / Liquid","A000001742":"Mutual Funds – Equity","A000001745":"Mutual Funds – Debt / Liquid","A000001760":"Shop Creditors – Lal Darwaja","A000001763":"Buildings & Flats","A000001764":"Shop Creditors – Mota Borsara","A000001773":"Workmen Compensation Payable","A000001800":"Tenant Security Deposits – Rajhans Synfonia","A000001801":"Market Maintenance Dues","A000001809":"Co-operative Society Dues","A000001811":"Shop Creditors – Rajhans Synfonia","A000001824":"Bank Interest Receivable","A000001828":"Mutual Funds – Debt / Liquid","A000001836":"Capital – Partnership & LLP Entities","A000001848":"Shop Creditors – Lal Darwaja","A000001854":"Life Insurance Policies","A000001878":"Shop Creditors – Lal Darwaja","A000001882":"Shop Creditors – Annapurna Market","A000001956":"Legal & Professional Fees","A000002006":"GST Input & Credit","A000002007":"GST Input & Credit","A000002104":"Professional Consultancy Dues","A000002157":"Family & Sister Concern – Current Balances","A000002263":"Club & Membership Subscriptions","A000002277":"Capital – Partnership & LLP Entities","A000002278":"Capital – Partnership & LLP Entities","A000002316":"Municipal & Gram Panchayat Dues","A000002365":"Municipal & Gram Panchayat Dues","A000002396":"Family & Sister Concern – Current Balances","A000002405":"Other Creditors – Individuals","A000002458":"Bank Transfer Clearing","A000002624":"Electricity Bills & Connection Dues","A000002633":"Electricity Bills & Connection Dues","A000002636":"Electricity Bills & Connection Dues","A000002728":"Electricity Bills & Connection Dues","A000002781":"Shop Creditors – 451 Textile Market","A000002782":"Shop Creditors – Japan Market","A000002784":"Utility Security Deposits – Gas","A000002787":"Utility Security Deposits – Gas","A000002788":"Utility Security Deposits – Power","A000002790":"Listed Equity Shares","A000002791":"Mutual Funds – Index / ETF","A000002792":"Mutual Funds – Index / ETF","A000002794":"Mutual Funds – Equity","A000002796":"Mutual Funds – Hybrid / Balanced","A000002797":"Listed Equity Shares","A000002798":"Listed Equity Shares","A000002800":"Listed Equity Shares","A000002801":"Listed Equity Shares","A000002807":"Professional Tax","A000002822":"Listed Equity Shares","A000002832":"Shop Creditors – Parth Residency / Mumbai","A000002833":"Shop Creditors – Parth Residency / Mumbai","A000002834":"Tenant Security Deposits – Falcon Avenue","A000002835":"Shop Creditors – Falcon Avenue","A000002838":"Buildings & Flats","A000002839":"Buildings & Flats","A000002840":"Buildings & Flats","A000002843":"Co-operative Society Dues","A000002844":"Bank Accounts – Savings","A000002848":"Electricity Bills & Connection Dues","A000002850":"Electricity Bills & Connection Dues","A000002851":"Other Creditors – Firms & Companies","A000002854":"Bank Fixed Deposits – Axis Bank","A000002856":"Utility Security Deposits – Power","A000002857":"Utility Security Deposits – Power","A000002858":"Utility Security Deposits – Power","A000002861":"Mutual Funds – Equity","A000002862":"Mutual Funds – Equity","A000002863":"Mutual Funds – Equity","A000002871":"Electricity Bills & Connection Dues","A000002872":"Electricity Bills & Connection Dues","A000002877":"Listed Equity Shares","A000002878":"Mutual Funds – Debt / Liquid","A000002880":"Mutual Funds – Debt / Liquid","A000002881":"Mutual Funds – Equity","A000002882":"Mutual Funds – Debt / Liquid","A000002883":"Mutual Funds – Debt / Liquid","A000002884":"Mutual Funds – Debt / Liquid","A000002885":"Mutual Funds – Debt / Liquid","A000002886":"Mutual Funds – Debt / Liquid","A000002887":"Utility Security Deposits – Power","A000002888":"Electricity Bills & Connection Dues","A000002896":"Electricity Bills & Connection Dues","A000002920":"Vehicle & FASTag Balances","A000002922":"Tenant Security Deposits – Sat Arya","A000002923":"Shop Creditors – Sat Arya (Bhatha)","A000002924":"Other Creditors – Firms & Companies","A000002928":"Tenant Security Deposits – Lal Darwaja","A000002929":"Tenant Security Deposits – Lal Darwaja","A000002930":"Tenant Security Deposits – Lal Darwaja","A000002931":"Tenant Security Deposits – Lal Darwaja","A000002932":"Tenant Security Deposits – Lal Darwaja","A000002934":"Utility Security Deposits – Power","A000002936":"Land – Agricultural","A000002937":"Land – Agricultural","A000002938":"Electricity Bills & Connection Dues","A000002939":"Electricity Bills & Connection Dues","A000002940":"Other Creditors – Individuals","A000002941":"Mutual Funds – Equity","A000002942":"Mutual Funds – Hybrid / Balanced","A000002943":"GST Input & Credit","A000002945":"GST Input & Credit","A000002954":"GST Input & Credit","A000002955":"GST Input & Credit","A000002961":"Other Creditors – Individuals","A000002962":"Shop Creditors – Mota Borsara","A000002967":"Gas Bills Dues","A000002969":"Municipal & Gram Panchayat Dues","A000002972":"Mutual Funds – Index / ETF","A000002973":"Listed Equity Shares","A000002975":"Tenant Security Deposits – Lal Darwaja","A000002976":"Household & Office Equipment","A000002979":"Shop Creditors – Lal Darwaja","A000002982":"Profit & Loss Account","A000002983":"Advance Tax & TDS Refunds","A000002989":"Shop Creditors – Annapurna Market","A000002990":"Gas Bills Dues","A000002994":"Shop Creditors – Japan Market","A000002997":"Tenant Security Deposits – Lal Darwaja","A000002998":"Shop Creditors – Lal Darwaja","A000003001":"Listed Equity Shares","A000003002":"Listed Equity Shares","A000003006":"Shop Creditors – Lal Darwaja","A000003007":"Tenant Security Deposits – Lal Darwaja","A000003008":"Tenant Security Deposits – Mota Borsara","A000003056":"Co-operative Bank Dues","A000003100":"Advance Tax & TDS Refunds","A000003101":"Gratuity Deposit – SBI Treasury","A000003102":"Shop Creditors – Japan Market","A000003104":"Professional Consultancy Dues","A000003105":"Utility Security Deposits – Power","A000003106":"Other Creditors – Individuals","A000003110":"Workmen Compensation Payable","A000003111":"Workmen Compensation Payable","A000003112":"Workmen Compensation Payable","A000003113":"Workmen Compensation Payable","A000003114":"Mutual Funds – Hybrid / Balanced","A000003115":"Mutual Funds – Index / ETF","A000003116":"Mutual Funds – Debt / Liquid","A000003117":"Mutual Funds – Index / ETF","A000003118":"Listed Equity Shares","A000003119":"Listed Equity Shares","A000003120":"Listed Equity Shares","A000003121":"Listed Equity Shares","A000003122":"Listed Equity Shares","A000003123":"Listed Equity Shares","A000003124":"Listed Equity Shares","A000003125":"Tenant Security Deposits – Lal Darwaja","A000003126":"Other Creditors – Individuals","A000003127":"Advance Tax & TDS Refunds","A000003128":"Tenant Security Deposits – Lal Darwaja","A000003129":"Shop Creditors – Lal Darwaja","A000003130":"Shop Creditors – Falcon Avenue","A000003131":"Credit Card Balances","A000003132":"Advance Tax & TDS Refunds","A000003133":"Other Creditors – Individuals","A000003134":"Other Creditors – Individuals","A000003138":"Shop Creditors – Mahalaxmi Market","A000003139":"Electricity Bills & Connection Dues","A000003140":"Shop Creditors – Japan Market"};
+function suggestGroupList(){return [...new Set(Object.values(SUGGESTED_GROUPS))].sort();}
+function openSuggestModal(){
+  document.getElementById('suggestModal').classList.add('open');
+  const sel=document.getElementById('suggest-group-filter');
+  sel.innerHTML='<option value="">All '+suggestGroupList().length+' groups</option>'+suggestGroupList().map(g=>`<option value="${aliasEscape(g)}">${aliasEscape(g)}</option>`).join('');
+  renderSuggestRows();
+}
+function closeSuggestModal(){document.getElementById('suggestModal').classList.remove('open');}
+function renderSuggestRows(){
+  const box=document.getElementById('suggestRows'); if(!box)return;
+  const q=(document.getElementById('suggest-search').value||'').toLowerCase();
+  const gf=document.getElementById('suggest-group-filter').value;
+  const byId=new Map(tbRawData.map(r=>[r.id,r]));
+  const entries=Object.keys(SUGGESTED_GROUPS).map(id=>({id:id, group:SUGGESTED_GROUPS[id], row:byId.get(id)})).filter(x=>{
+    if(gf && x.group!==gf) return false;
+    const n=(x.row?String(x.row.name).toLowerCase():'');
+    if(q && !(n.includes(q)||x.id.includes(q)||x.group.toLowerCase().includes(q))) return false;
+    return true;
+  });
+  const sc=document.getElementById('suggest-count');
+  if(sc) sc.textContent=entries.length+' of '+Object.keys(SUGGESTED_GROUPS).length+' ledgers shown';
+  box.innerHTML='<div class="alias-row head" style="grid-template-columns:30px 100px 1fr 240px"><span></span><span>Code</span><span>Ledger in database</span><span>Suggested group</span></div>'
+    + entries.map(x=>{const cur=(ledgerAliases[x.id]&&ledgerAliases[x.id].group)||''; const kept=!!cur;
+        return `<div class="alias-row" style="grid-template-columns:30px 100px 1fr 240px"><span style="font-weight:900;color:${kept?'#d97706':'#16a34a'}" title="${kept?'You already set “'+aliasEscape(cur)+'” — this suggestion will be skipped':'No group set yet — this group will be assigned'}">${kept?'●':'○'}</span><span class="alias-code">${x.id}</span><span class="alias-note" title="${aliasEscape(x.row?x.row.name:'')}">${aliasEscape(x.row?x.row.name:'')}</span><span><span class="group-chip">◆ ${aliasEscape(x.group)}</span></span></div>`;}).join('')
+    ||'<div style="padding:18px;color:#7e93a9">No ledgers match.</div>';
+}
+function applySuggestedGroups(){
+  let assigned=0, kept=0;
+  Object.keys(SUGGESTED_GROUPS).forEach(id=>{
+    const cur=ledgerAliases[id]||{};
+    if(cur.group){ kept++; return; }
+    ledgerAliases[id]={alias:cur.alias||'', group:SUGGESTED_GROUPS[id]}; assigned++;
+  });
+  persistAliases(); closeSuggestModal(); refreshAliasUI(); renderTBTable();
+  alert('Suggested grouping applied.\n\nAssigned: '+assigned+' ledgers\nSkipped (your existing group kept): '+kept+'\n\nGroups live in this browser — open “My Groups” to rename, filter or count them.');
+}
+function refreshAliasUI(){
+  const c=document.getElementById('alias-count'); if(c)c.textContent=Object.keys(ledgerAliases).length;
+  const gc=document.getElementById('mygroup-count'); if(gc)gc.textContent=aliasGroups().length;
+  const groups=aliasGroups();
+  const bs=document.getElementById('bulk-group-select');
+  if(bs)bs.innerHTML='<option value="">…or pick existing group</option>'+groups.map(g=>`<option value="${aliasEscape(g)}">${aliasEscape(g)}</option>`).join('');
+  [['alias-group-filter',true],['alias-group-filter2',false]].forEach(([id,keepAll])=>{
+    const sel=document.getElementById(id); if(!sel)return;
+    const cur=sel.value;
+    sel.innerHTML=(keepAll?'<option value="">Group: All</option>':'<option value="">All groups</option>')+groups.map(g=>`<option value="${aliasEscape(g)}">${aliasEscape(g)}</option>`).join('');
+    sel.value=cur;
+  });
+  const dl=document.getElementById('aliasGroupsList');
+  if(dl)dl.innerHTML=groups.map(g=>`<option value="${aliasEscape(g)}"></option>`).join('');
+  if(document.getElementById('aliasModal')?.classList.contains('open')) renderAliasRows();
+  if(document.getElementById('groupView')?.classList.contains('open')) renderGroupView();
+}
+function openAliasManager(){document.getElementById('aliasModal').classList.add('open');refreshAliasUI();}
+function closeAliasManager(){document.getElementById('aliasModal').classList.remove('open');}
+function renderAliasRows(){
+  const box=document.getElementById('aliasRows'); if(!box)return;
+  const q=(document.getElementById('alias-search').value||'').toLowerCase();
+  const gf=document.getElementById('alias-group-filter2').value;
+  const rows=tbRawData.filter(r=>!r.is_bill).filter(r=>{
+    const a=aliasOf(r.id);
+    if(gf && a.group!==gf) return false;
+    if(q && !(r.name.toLowerCase().includes(q)||r.id.includes(q)||(a.alias||'').toLowerCase().includes(q)||(a.group||'').toLowerCase().includes(q))) return false;
+    return true;
+  });
+  box.innerHTML='<div class="alias-row head"><span></span><span>Code</span><span>Ledger in database</span><span>Your alias name</span><span>Your custom group</span></div>'+
+    rows.map(r=>{const a=aliasOf(r.id);return `<div class="alias-row"><input type="checkbox" ${selectedAliases.has(r.id)?'checked':''} onchange="toggleAliasSelection('${r.id}',this.checked)"><span class="alias-code">${r.id}</span><span class="alias-note" title="${aliasEscape(r.name)}">${aliasEscape(r.name)}</span><input value="${aliasEscape(a.alias)}" placeholder="type a short name" onchange="setAlias('${r.id}','alias',this.value)"><input list="aliasGroupsList" value="${aliasEscape(a.group)}" placeholder="group name" onchange="setAlias('${r.id}','group',this.value)"></div>`;}).join('')||'<div style="padding:18px;color:#7e93a9">No ledgers match.</div>';
+}
+
+function toggleAliasSelection(id,on){
+  if(on) selectedAliases.add(id); else selectedAliases.delete(id);
+  const c=document.getElementById('selected-count'); if(c)c.textContent=selectedAliases.size+' selected';
+}
+function bulkGroupValue(){
+  const typed=(document.getElementById('bulk-group-name').value||'').trim();
+  const picked=(document.getElementById('bulk-group-select').value||'').trim();
+  return typed||picked;
+}
+function assignSelectedGroup(){
+  const g=bulkGroupValue();
+  if(!selectedAliases.size){alert('Tick the ledgers you want to group first.');return;}
+  if(!g){alert('Type or choose a group name first.');return;}
+  selectedAliases.forEach(id=>setAlias(id,'group',g,true));
+  document.getElementById('bulk-group-name').value='';
+  selectedAliases.clear();
+  const sc=document.getElementById('selected-count'); if(sc)sc.textContent='0 selected';
+  persistAliases();
+}
+function clearSelectedGroup(){
+  if(!selectedAliases.size){alert('Tick the ledgers first.');return;}
+  selectedAliases.forEach(id=>setAlias(id,'group','',true));
+  selectedAliases.clear();
+  const sc=document.getElementById('selected-count'); if(sc)sc.textContent='0 selected';
+  persistAliases();
+}
+function openGroupView(){document.getElementById('groupView').classList.add('open');renderGroupView();}
+function closeGroupView(){document.getElementById('groupView').classList.remove('open');}
+function renameGroup(oldName){
+  const nn=prompt('Rename group "'+oldName+'" to:',oldName); if(!nn||nn===oldName)return;
+  Object.keys(ledgerAliases).forEach(id=>{if(ledgerAliases[id].group===oldName)ledgerAliases[id].group=nn.trim();});
+  persistAliases();
+}
+function deleteGroup(name){
+  if(!confirm('Remove '+name+' from all ledgers? Their aliases stay.'))return;
+  Object.keys(ledgerAliases).forEach(id=>{if(ledgerAliases[id].group===name)ledgerAliases[id].group='';});
+  persistAliases();
+}
+function filterByGroup(g){
+  const sel=document.getElementById('alias-group-filter'); sel.value=g;
+  tbState.aliasGroup=g; renderTBTable(); closeGroupView();
+}
+function renderGroupView(){
+  const box=document.getElementById('groupList'); if(!box)return;
+  const groups=aliasGroups();
+  if(!groups.length){box.innerHTML='<div style="padding:22px;color:#7e93a9">No custom groups yet. Open Alias &amp; Groups, tick ledgers and assign a group.</div>';return;}
+  box.innerHTML=groups.map(g=>{
+    const members=Object.keys(ledgerAliases).filter(id=>ledgerAliases[id].group===g);
+    const chips=members.map(id=>{
+      const row=tbRawData.find(r=>r.id===id); const a=ledgerAliases[id];
+      return `<span class="group-member"><b>${aliasEscape(a.alias||row?.name||id)}</b>${a.alias&&row?`<small>${aliasEscape(row.name)}</small>`:''}</span>`;
+    }).join('');
+    return `<div class="group-card"><h4>◆ ${aliasEscape(g)} <span>${members.length} ledger${members.length===1?'':'s'}</span><button onclick="filterByGroup('${aliasEscape(g).replace(/'/g,"\\'")}')">Show in tree</button><button onclick="renameGroup('${aliasEscape(g).replace(/'/g,"\\'")}')">Rename</button><button onclick="deleteGroup('${aliasEscape(g).replace(/'/g,"\\'")}')">Remove</button></h4><div class="group-members">${chips}</div></div>`;
+  }).join('');
+}
+
+function exportAliases(){
+  const blob=new Blob([JSON.stringify(ledgerAliases,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='ledger_aliases.json'; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+}
+function importAliases(input){
+  const f=input.files&&input.files[0]; if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{try{const j=JSON.parse(rd.result);Object.assign(ledgerAliases,j);persistAliases();alert('Imported '+Object.keys(j).length+' ledger aliases.');}catch(e){alert('That file is not valid alias JSON.');}input.value='';};
+  rd.readAsText(f);
+}
+
+function renderTBTable() {
+  const tbl = document.getElementById('tb-tree-table');
+  if (!tbl) return;
+
+  const rootPrefixMap = {
+    'assets': 'A000000001',
+    'liab': 'A000000002',
+    'inc': 'A000000003',
+    'exp': 'A000000004'
+  };
+
+  const targetPrefix = rootPrefixMap[tbState.root];
+  const searchTerm = tbState.search;
+
+  let searchMatchPaths = new Set();
+  if (searchTerm) {
+    tbRawData.forEach(row => {
+      const aSearch=aliasOf(row.id);
+      if (row.name.toLowerCase().includes(searchTerm) || row.id.toLowerCase().includes(searchTerm) || (row.code && row.code.toLowerCase().includes(searchTerm)) || (aSearch.alias||'').toLowerCase().includes(searchTerm) || (aSearch.group||'').toLowerCase().includes(searchTerm)) {
+        searchMatchPaths.add(row.p);
+        let parts = row.p.split('/');
+        let cur = '';
+        parts.forEach(pt => {
+          cur = cur ? cur + '/' + pt : pt;
+          searchMatchPaths.add(cur);
+        });
+      }
+    });
+  }
+
+  let html = `
+    <thead>
+      <tr style="position:sticky; top:0; background:#f1f5f9; z-index:10; border-bottom:2px solid var(--line); font-size:10px">
+        <th style="padding:6px 8px; text-align:left; width:36%">Group / Ledger / Party Bills</th>
+        <th style="padding:6px 6px; text-align:left; width:7.5%">Code</th>
+        <th style="padding:6px 6px; text-align:right; width:9.5%">Opening Dr</th>
+        <th style="padding:6px 6px; text-align:right; width:9.5%">Opening Cr</th>
+        <th style="padding:6px 6px; text-align:right; width:9.5%">Period Debit</th>
+        <th style="padding:6px 6px; text-align:right; width:9.5%">Period Credit</th>
+        <th style="padding:6px 6px; text-align:right; width:9.5%">Closing Dr</th>
+        <th style="padding:6px 6px; text-align:right; width:9%">Closing Cr</th>
+      </tr>
+    </thead>
+    <tbody>
+  `;
+
+  let visibleCount = 0;
+
+  tbRawData.forEach(row => {
+    // 1. Root category filter
+    if (targetPrefix && !row.p.startsWith(targetPrefix)) {
+      return;
+    }
+
+    // 2. User-defined group filter
+    if (tbState.aliasGroup && (aliasOf(row.id).group||'') !== tbState.aliasGroup) {
+      return;
+    }
+
+    // 3. Hide bills if toggle is OFF
+    if (row.is_bill && !tbState.showBills) {
+      return;
+    }
+
+    // 3. Search filter
+    if (searchTerm) {
+      if (!searchMatchPaths.has(row.p)) return;
+    } else {
+      // 4. Depth & Collapsed filter
+      if (row.d > tbState.maxDepth && !row.is_bill) return;
+      if (row.is_bill && tbState.maxDepth < 3) return;
+      
+      let parts = row.p.split('/');
+      let ancestorPath = '';
+      for (let i = 0; i < parts.length - 1; i++) {
+        ancestorPath = ancestorPath ? ancestorPath + '/' + parts[i] : parts[i];
+        if (tbState.collapsedPaths[ancestorPath]) return;
+      }
+    }
+
+    visibleCount++;
+    const isCollapsed = !!tbState.collapsedPaths[row.p];
+    const indentPx = (row.d * 14) + 6;
+
+    let toggleBtn = '';
+    if (row.k) {
+      toggleBtn = `<span onclick="event.stopPropagation(); toggleTBRow('${row.p}')" style="cursor:pointer; display:inline-block; width:12px; font-size:9px; color:var(--muted); margin-right:3px">${isCollapsed ? '▶' : '▼'}</span>`;
+    } else {
+      toggleBtn = `<span style="display:inline-block; width:12px; margin-right:3px"></span>`;
+    }
+
+    let typeBadge = '';
+    if (row.is_bill) {
+      if (row.btype === 'paid') {
+        typeBadge = `<span class="pill p-green" style="font-size:8px; padding:1px 4px; margin-right:4px">PAID BILLS</span>`;
+      } else if (row.btype === 'due') {
+        typeBadge = `<span class="pill p-red" style="font-size:8px; padding:1px 4px; margin-right:4px">PENDING BILLS</span>`;
+      } else {
+        typeBadge = `<span class="pill p-blue" style="font-size:8px; padding:1px 4px; margin-right:4px">POWER BILLS</span>`;
+      }
+    } else if (row.grp) {
+      typeBadge = `<span class="pill p-blue" style="font-size:8.5px; padding:1px 4px; margin-right:4px">GRP</span>`;
+    } else {
+      typeBadge = `<span class="pill" style="font-size:8.5px; padding:1px 4px; margin-right:4px; background:#f1f5f9; color:#64748b">ACC</span>`;
+    }
+
+    let rowBg = '#ffffff';
+    let fontWeight = '400';
+    let textColor = '#1e293b';
+
+    if (row.d === 0) {
+      rowBg = '#e2e8f0';
+      fontWeight = '800';
+      textColor = 'var(--navy)';
+    } else if (row.d === 1) {
+      rowBg = '#f8fafc';
+      fontWeight = '700';
+      textColor = 'var(--ink)';
+    } else if (row.grp) {
+      rowBg = '#ffffff';
+      fontWeight = '600';
+      textColor = '#334155';
+    } else if (row.is_bill) {
+      rowBg = '#fcfdfd';
+      fontWeight = '500';
+      textColor = '#475569';
+    }
+
+    const aRow=aliasOf(row.id);
+    let displayName;
+    if(aRow.alias){
+      displayName=`<span class="alias-primary">${aliasEscape(aRow.alias)}</span><span class="alias-orig">${aliasEscape(row.name)}</span>`+(aRow.group?`<span class="group-chip">◆ ${aliasEscape(aRow.group)}</span>`:'');
+    }else if(aRow.group){
+      displayName=`${aliasEscape(row.name)}<span class="group-chip">◆ ${aliasEscape(aRow.group)}</span>`;
+    }else{
+      displayName=row.name;
+      if(searchTerm && displayName.toLowerCase().includes(searchTerm)) displayName=`<mark style="background:#fef08a; padding:0 2px">${displayName}</mark>`;
+    }
+
+    // Meter boxes if it is a bill row
+    let meterBoxesHtml = '';
+    if (row.is_bill && row.meter) {
+      meterBoxesHtml = '<span class="box-meter" style="margin-left:6px; vertical-align:middle">';
+      row.meter.forEach(m => {
+        const icon = m.st === 'g' ? '✓' : (m.st === 'a' ? '!' : (m.st === 'b' ? '★' : '×'));
+        meterBoxesHtml += `<span class="b-cell bg-${m.st}" title="${m.tip}" style="width:14px; height:14px; font-size:7.5px">${icon}</span>`;
+      });
+      meterBoxesHtml += '</span>';
+    }
+
+    const codeDisplay = row.is_bill ? row.code : row.id;
+
+    html += `
+      <tr style="background:${rowBg}; border-bottom:${row.is_bill ? '1px dashed #e2e8f0' : '1px solid #f1f5f9'}; font-size:10.5px; cursor:${row.k ? 'pointer' : 'default'}" ${row.k ? `onclick="toggleTBRow('${row.p}')"` : ''}>
+        <td style="padding:3px 6px 3px ${indentPx}px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:${fontWeight}; color:${textColor}">
+          ${toggleBtn}${typeBadge}${displayName}${meterBoxesHtml}
+        </td>
+        <td style="padding:3px 6px; font-family:monospace; font-size:9px; color:#64748b">${codeDisplay}</td>
+        <td style="padding:3px 6px; text-align:right; font-variant-numeric:tabular-nums">${formatTB(row.odb)}</td>
+        <td style="padding:3px 6px; text-align:right; font-variant-numeric:tabular-nums">${formatTB(row.ocr)}</td>
+        <td style="padding:3px 6px; text-align:right; font-variant-numeric:tabular-nums">${formatTB(row.db)}</td>
+        <td style="padding:3px 6px; text-align:right; font-variant-numeric:tabular-nums">${formatTB(row.cr)}</td>
+        <td style="padding:3px 6px; text-align:right; font-variant-numeric:tabular-nums; font-weight:${row.d < 2 || row.is_bill ? '700' : '400'}">${formatTB(row.cdb)}</td>
+        <td style="padding:3px 6px; text-align:right; font-variant-numeric:tabular-nums; font-weight:${row.d < 2 || row.is_bill ? '700' : '400'}">${formatTB(row.ccr)}</td>
+      </tr>
+    `;
+  });
+
+  if (visibleCount === 0) {
+    html += `<tr><td colspan="8" style="padding:16px; text-align:center; color:var(--muted)">No accounts found matching search or filter.</td></tr>`;
+  }
+
+  html += `</tbody>`;
+  tbl.innerHTML = html;
+}
+
+// Slide deck navigation logic
+(function(){
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var stage = document.getElementById('stage');
+  var counter = document.getElementById('counter');
+  var progress = document.getElementById('progress');
+  var dotsBox = document.getElementById('dots');
+  var i = 0;
+
+  slides.forEach(function(_, n){
+    var d = document.createElement('i');
+    d.addEventListener('click', function(){ go(n); });
+    dotsBox.appendChild(d);
+  });
+  var dots = Array.prototype.slice.call(dotsBox.children);
+
+  function go(n){
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach(function(s, k){ s.classList.toggle('active', k === i); });
+    dots.forEach(function(d, k){ d.classList.toggle('on', k === i); });
+    counter.textContent = (i + 1) + ' / ' + slides.length;
+    progress.style.width = ((i + 1) / slides.length * 100) + '%';
+    if (history.replaceState) history.replaceState(null, '', '#' + (i + 1));
+  }
+  function fit(){
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720) * 0.965;
+    stage.style.transform = 'translate(-50%,-50%) scale(' + s + ')';
+  }
+  document.getElementById('prev').addEventListener('click', function(){ go(i - 1); });
+  document.getElementById('next').addEventListener('click', function(){ go(i + 1); });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); go(i + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(i - 1); }
+    else if (e.key === 'Home') { go(0); }
+    else if (e.key === 'End') { go(slides.length - 1); }
+  });
+  var tx = null;
+  document.addEventListener('touchstart', function(e){ tx = e.touches[0].clientX; }, {passive:true});
+  document.addEventListener('touchend', function(e){
+    if (tx === null) return;
+    var dx = e.changedTouches[0].clientX - tx;
+    if (Math.abs(dx) > 50) go(i + (dx < 0 ? 1 : -1));
+    tx = null;
+  }, {passive:true});
+  window.addEventListener('resize', fit);
+  var h = parseInt((location.hash || '').replace('#',''), 10);
+  go(isNaN(h) ? 0 : h - 1);
+  fit();
+
+  // Live data: table, cards and totals fill in from /api/data
+  bootLiveData();
+  syncAliasesFromServerNow();
+})();
+</script>
+<script src="/cdn-cgi/scripts/7d0fa10a/cloudflare-static/rocket-loader.min.js" data-cf-settings="ab8f5180a579fc48cc827a9e-|49" defer></script></body>
+</html>
