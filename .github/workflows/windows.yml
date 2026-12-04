@@ -30,8 +30,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: >-
-          gh release create v0.1.0-preview dist/LedgerX.exe
+          gh release create v0.2.0-preview-${{ github.run_number }} dist/LedgerX.exe
           --target ${{ github.sha }}
-          --title "LedgerX Windows preview"
+          --title "LedgerX Windows preview 0.2"
           --prerelease
-          --notes "Windows build. Choose your database root and MDB at startup. SQLite stores settings, aliases and the trial-balance cache. This preview has not been reconciled against a real Accurate MDB: verify balances against Accurate before use. Requires Windows and the Edge WebView2 runtime. Source MDB is copied and is not modified."
+          --notes "Windows build. Choose your database root and MDB at startup. SQLite stores settings, aliases and the trial-balance cache. The ledger uses reconstructed Accurate queries. The supplied MDB was tested, but output has not been compared with an Accurate report; verify balances against Accurate before use. Requires Windows and the Edge WebView2 runtime. Source MDB is copied and is not modified."

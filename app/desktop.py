@@ -3,11 +3,12 @@ import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, parse_qs
 
 from app.db import Store
 from app.discovery import scan_root, detect_default_root
 from app.reader import calculate
+from app.ledger import read_ledger
 
 HTML = Path(__file__).resolve().parent / 'static' / 'ledgerlive.html'
 
@@ -76,6 +77,13 @@ def make_server(store, path):
             route = urlsplit(self.path).path
             if route == '/': return self.send(200, HTML.read_bytes(), 'text/html; charset=utf-8')
             if route == '/api/aliases': return self.send(200, {'aliases': store.get_aliases()})
+            if route == '/api/ledger':
+                code = parse_qs(urlsplit(self.path).query).get('code', [''])[0]
+                try:
+                    if not code or len(code) > 100: raise ValueError('Invalid ledger code')
+                    return self.send(200, read_ledger(path, code))
+                except Exception as exc:
+                    return self.send(500, {'error': str(exc)})
             if route == '/api/data':
                 try:
                     with lock:

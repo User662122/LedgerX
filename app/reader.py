@@ -58,5 +58,5 @@ def calculate(path):
     for code in codes:
         check(code)
     rows, _, totals = build_trial_balance(acm, bom)
-    name = str(company[0].get('comp_name') or source.name) if company else source.name
+    name = str(company[0].get('comp_name') or '').strip() if company else ''
     return rows, totals, name

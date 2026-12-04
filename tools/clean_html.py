@@ -15,7 +15,7 @@ The remaining dashboard retains the original design.
 
 Usage: python tools/clean_html.py
 Reads:  google_drive/ledgerlive.html
-Writes: app/static/ledgerlive.html
+Writes: build/ledgerlive-cleaned.html (does not replace the customised desktop UI)
 """
 import re
 import sys
@@ -23,7 +23,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "google_drive" / "ledgerlive.html"
-DST = ROOT / "app" / "static" / "ledgerlive.html"
+DST = ROOT / "build" / "ledgerlive-cleaned.html"
 
 
 def clean(html: str) -> str:

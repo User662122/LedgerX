@@ -306,14 +306,17 @@
 
 <!-- ============ SLIDE 1 : TITLE ============ -->
 <section class="slide active">
-  <div class="head">
-    <div>
-      <div class="kicker">Screen 08 · Complete Audited Trial Balance (AccBom Group Tree)</div>
-      <h2>Enterprise Trial Balance — Group → Sub-Group → Parent → Ledger Tree</h2>
+  <div class="head"><h2 id="company-heading">Loading company…</h2></div>
+  <div id="ledger-view" style="display:none;position:absolute;inset:60px 0 0;background:#f4f7fb;z-index:30;padding:20px 26px;overflow:auto">
+    <button class="tab-btn" onclick="closeLedger()">← Back to trial balance</button>
+    <div style="display:flex;justify-content:space-between;align-items:end;margin:16px 0 12px">
+      <div><div style="font-size:10px;font-weight:800;letter-spacing:1.2px;color:#64748b">ACCOUNT LEDGER</div><h2 id="ledger-name" style="margin:4px 0 0;color:#142f50"></h2></div>
+      <div id="ledger-period" style="font-size:11px;color:#64748b"></div>
     </div>
-    <div class="head-meta">
-      <span class="sample-pill"><span id="tb-badge">AUDITED BALANCE</span></span>
-      <span class="asof"><span id="tb-badge-line">Loading live audited totals…</span></span>
+    <div id="ledger-summary" style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px"></div>
+    <p id="ledger-status" style="color:#9a3412;font-weight:600;font-size:11px"></p>
+    <div class="card" style="padding:0;overflow:auto;max-height:405px;border:1px solid #dce5ef">
+      <table class="tbl" style="width:100%;border-collapse:collapse"><thead style="position:sticky;top:0;background:#edf3f9"><tr><th>Date</th><th>Voucher</th><th>Particulars / narration</th><th>Reference</th><th style="text-align:right">Debit</th><th style="text-align:right">Credit</th><th style="text-align:right">Balance</th></tr></thead><tbody id="ledger-entries"></tbody></table>
     </div>
   </div>
   <div class="content">
@@ -396,7 +399,7 @@
       <div style="margin-left:auto"><span class="pill p-green"><span class="dot"></span><span id="tb-varbadge">✓ ZERO VARIANCE · BALANCED</span></span></div>
     </div>
   </div>
-  <div class="foot"><span>LedgerLive — Audited Enterprise Edition v2 · <span id="tb-company">Accurate.Mdb — live</span></span><span>10 / 13</span></div>
+
 </section>
 
 
@@ -508,7 +511,7 @@ function applyTBTotals(tot, company){
   setText('tb-badge-line', 'Dr: ' + fmtIndian(tot.cl_dr) + ' = Cr: ' + fmtIndian(tot.cl_cr) + ' \u00b7 Variance: ' + fmtIndian(v));
   setText('tb-badge', v < 0.005 ? '\u2713 AUDITED BALANCE' : 'VARIANCE ' + fmtIndian(v));
   setText('tb-varbadge', v < 0.005 ? '\u2713 ZERO VARIANCE \u00b7 BALANCED' : 'VARIANCE ' + fmtIndian(v));
-  if (company) setText('tb-company', company);
+  setText('company-heading', company || 'Company name unavailable');
 }
 async function bootLiveData(){
   var tbl = document.getElementById('tb-tree-table');
@@ -529,6 +532,7 @@ async function bootLiveData(){
     applyTBCards();
   } catch (e) {
     tbRawData = [];
+    setText('company-heading', 'Company unavailable');
     setText('tb-badge', 'DATA UNAVAILABLE');
     setText('tb-varbadge', 'DATA UNAVAILABLE');
     setText('tb-badge-line', 'DATA UNAVAILABLE');
@@ -926,7 +930,7 @@ function renderTBTable() {
     }else if(aRow.group){
       displayName=`${aliasEscape(row.name)}<span class="group-chip">◆ ${aliasEscape(aRow.group)}</span>`;
     }else{
-      displayName=row.name;
+      displayName=aliasEscape(row.name);
       if(searchTerm && displayName.toLowerCase().includes(searchTerm)) displayName=`<mark style="background:#fef08a; padding:0 2px">${displayName}</mark>`;
     }
 
@@ -944,7 +948,7 @@ function renderTBTable() {
     const codeDisplay = row.is_bill ? row.code : row.id;
 
     html += `
-      <tr style="background:${rowBg}; border-bottom:${row.is_bill ? '1px dashed #e2e8f0' : '1px solid #f1f5f9'}; font-size:10.5px; cursor:${row.k ? 'pointer' : 'default'}" ${row.k ? `onclick="toggleTBRow('${row.p}')"` : ''}>
+      <tr data-index="${tbRawData.indexOf(row)}" style="background:${rowBg}; border-bottom:${row.is_bill ? '1px dashed #e2e8f0' : '1px solid #f1f5f9'}; font-size:10.5px; cursor:pointer" ${row.k ? `onclick="toggleTBRow('${row.p}')"` : ''}>
         <td style="padding:3px 6px 3px ${indentPx}px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:${fontWeight}; color:${textColor}">
           ${toggleBtn}${typeBadge}${displayName}${meterBoxesHtml}
         </td>
@@ -965,6 +969,41 @@ function renderTBTable() {
 
   html += `</tbody>`;
   tbl.innerHTML = html;
+  tbl.querySelectorAll('tbody tr[data-index]').forEach(function(el){
+    var row = tbRawData[Number(el.dataset.index)];
+    if (row && !row.grp && !row.is_bill) el.addEventListener('click', function(){ openLedger(row); });
+  });
+}
+
+var ledgerRequest = 0;
+function closeLedger(){ ledgerRequest++; document.getElementById('ledger-view').style.display='none'; }
+async function openLedger(row){
+  var request = ++ledgerRequest;
+  document.getElementById('ledger-view').style.display='block';
+  setText('ledger-name', row.name);
+  setText('ledger-summary', ''); setText('ledger-period', ''); setText('ledger-status', 'Loading ledger…');
+  var body = document.getElementById('ledger-entries'); body.replaceChildren();
+  try {
+    var response = await fetch('/api/ledger?code=' + encodeURIComponent(row.id));
+    var data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Could not load ledger');
+    if (request !== ledgerRequest) return;
+    setText('ledger-name', data.name + ' (' + data.code + ')');
+    setText('ledger-period', data.start + ' to ' + data.end);
+    var summary = document.getElementById('ledger-summary'); summary.replaceChildren();
+    [['Opening balance',fmtIndian(data.opening) + ' ' + data.opening_side],['Debit',fmtIndian(data.debit)],['Credit',fmtIndian(data.credit)],['Calculated closing',fmtIndian(data.closing) + ' ' + data.closing_side]].forEach(function(item){
+      var card=document.createElement('div'); card.className='card'; card.style.cssText='padding:12px 14px;border:1px solid #dce5ef';
+      var label=document.createElement('div'); label.style.cssText='font-size:10px;color:#64748b;font-weight:700;text-transform:uppercase;letter-spacing:.6px'; label.textContent=item[0];
+      var value=document.createElement('div'); value.style.cssText='font-size:17px;color:#142f50;font-weight:800;margin-top:5px'; value.textContent=item[1]; card.append(label,value); summary.appendChild(card);
+    });
+    setText('ledger-status', data.reconciled ? '' : 'Warning: voucher totals do not match the account master or some vouchers could not be joined (' + data.unmatched + '). Verify against Accurate. Master debit: ' + fmtIndian(data.master_debit) + ', credit: ' + fmtIndian(data.master_credit));
+    data.entries.forEach(function(entry){
+      var tr = body.insertRow();
+      [entry.date, entry.book + ' ' + entry.voucher, [entry.particulars,entry.narration].filter(Boolean).join(' — '), entry.reference, entry.debit ? fmtIndian(entry.debit) : '—', entry.credit ? fmtIndian(entry.credit) : '—', fmtIndian(entry.balance) + ' ' + entry.balance_side].forEach(function(value,index){var cell=tr.insertCell(); cell.textContent = value; cell.style.cssText='padding:9px 10px;border-bottom:1px solid #edf1f6;' + (index>=4?'text-align:right;white-space:nowrap;':'');});
+    });
+    if (!data.entries.length) { var tr=body.insertRow(); var td=tr.insertCell(); td.colSpan=7; td.textContent='No voucher lines found in this financial year.'; }
+
+  } catch(error) { if (request === ledgerRequest) setText('ledger-status', 'Could not load ledger: ' + error.message); }
 }
 
 // Slide deck navigation logic
